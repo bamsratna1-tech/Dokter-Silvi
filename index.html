@@ -54,19 +54,43 @@
     <script type="text/babel">
         const { useState, useEffect } = React;
         
-        // Komponen Icon Wrapper agar mirip lucide-react
-        // UPDATE: Menambahkan fungsi helper untuk konversi CamelCase ke kebab-case (misal: HeartPulse -> heart-pulse)
-        const toKebabCase = (str) => {
-            return str.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
-        };
-
+        // --- PERBAIKAN UTAMA DI SINI ---
+        // Menggunakan lucide.createElement untuk generate SVG node, lalu mengambil outerHTML-nya.
+        // Ini lebih aman dan kompatibel dengan versi CDN 'lucide@latest'.
         const Icon = ({ name, size = 24, className = "" }) => {
-            // Gunakan nama asli jika wrapper khusus, atau convert otomatis
-            const iconName = toKebabCase(name); 
-            return <i data-lucide={iconName} width={size} height={size} className={className}></i>;
+            // Pastikan library lucide sudah ter-load
+            if (!window.lucide || !window.lucide.icons) return null;
+
+            // Ambil definisi icon dari global object lucide (PascalCase keys)
+            const iconDef = window.lucide.icons[name];
+            
+            if (!iconDef) {
+                console.warn(`Icon ${name} tidak ditemukan di library Lucide.`);
+                return null;
+            }
+
+            // Buat elemen DOM SVG menggunakan API resmi Lucide
+            try {
+                const svgElement = window.lucide.createElement(iconDef);
+                
+                // Set atribut ukuran
+                svgElement.setAttribute('width', size);
+                svgElement.setAttribute('height', size);
+                
+                // Tambahkan class tambahan dari props
+                // lucide.createElement otomatis menambahkan class "lucide lucide-[namaicon]"
+                const currentClass = svgElement.getAttribute('class') || '';
+                svgElement.setAttribute('class', `${currentClass} ${className}`.trim());
+
+                // Render sebagai HTML string agar React bisa menampilkannya
+                return <span dangerouslySetInnerHTML={{ __html: svgElement.outerHTML }} className="inline-flex items-center justify-center" />;
+            } catch (error) {
+                console.error("Gagal merender icon:", error);
+                return null;
+            }
         };
 
-        // Mapping komponen ikon
+        // Mapping komponen ikon (Pastikan nama sesuai dengan key di Lucide, PascalCase)
         const Stethoscope = (props) => <Icon name="Stethoscope" {...props} />;
         const Activity = (props) => <Icon name="Activity" {...props} />;
         const Mail = (props) => <Icon name="Mail" {...props} />;
@@ -74,7 +98,6 @@
         const MapPin = (props) => <Icon name="MapPin" {...props} />;
         const Award = (props) => <Icon name="Award" {...props} />;
         const User = (props) => <Icon name="User" {...props} />;
-        // HeartPulse perlu dikonversi jadi heart-pulse oleh helper di atas
         const HeartPulse = (props) => <Icon name="HeartPulse" {...props} />;
         const Moon = (props) => <Icon name="Moon" {...props} />;
         const Sun = (props) => <Icon name="Sun" {...props} />;
@@ -87,7 +110,6 @@
         const HelpCircle = (props) => <Icon name="HelpCircle" {...props} />;
         const ChevronDown = (props) => <Icon name="ChevronDown" {...props} />;
         const ChevronUp = (props) => <Icon name="ChevronUp" {...props} />;
-        // Tambahan icon untuk jaga-jaga
         const HeartHandshake = (props) => <Icon name="HeartHandshake" {...props} />;
 
         const Portfolio = () => {
@@ -95,13 +117,6 @@
             const [isMenuOpen, setIsMenuOpen] = useState(false);
             const [activeSection, setActiveSection] = useState('home');
             const [openFaq, setOpenFaq] = useState(null);
-
-            // Effect khusus untuk me-render icon Lucide setiap kali ada perubahan DOM
-            useEffect(() => {
-                if (window.lucide) {
-                    window.lucide.createIcons();
-                }
-            });
 
             // Handle scroll spy
             useEffect(() => {
@@ -156,7 +171,6 @@
                 }
             ];
 
-            // UPDATE: Mengganti HeartPulse dengan HeartHandshake yang lebih relevan dan memastikan icon muncul
             const expertise = [
                 { icon: <Stethoscope className="w-6 h-6" />, name: "Diagnosa Holistik", desc: "Melihat pasien secara menyeluruh, bukan hanya gejala fisik" },
                 { icon: <Home className="w-6 h-6" />, name: "Praktik Pribadi", desc: "Layanan sore yang nyaman dan dekat dengan warga" },
@@ -606,13 +620,15 @@
 
                         {/* Contact Button */}
                         <a 
-                            href="https://wa.me/6281234567890" target="_blank"rel="noopener noreferrer"
+                            href="https://wa.me/6281234499"
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className={`flex items-center justify-center gap-3 p-4 rounded-xl transition-all w-full font-bold text-white shadow-lg shadow-teal-500/30 ${
                             'bg-teal-600 hover:bg-teal-700'
                             }`}
                         >
                             <Phone size={20} />
-                            <span>Hubungi via WhatsApp</span>
+                            <span>Hubungi via WhatsApp (0812-3449-9)</span>
                         </a>
                         </div>
 
